@@ -25,11 +25,40 @@ function parseHeroDate($) {
   return getToday();
 }
 
+// Since Dec 2026 the site publishes its results as JSON in <script id="go-results-data">
+// (a stable contract, independent of the page's wording). Older markup is still parsed below.
+function parseDataBlock($) {
+  const el = $('#go-results-data').first();
+  if (!el.length) return null;
+  const raw = el.text() || el.html() || '';
+  try {
+    const data = JSON.parse(raw);
+    if (data && data.v === 1 && Array.isArray(data.draws)) return data;
+  } catch (_) { /* fall back to the markup */ }
+  return null;
+}
+
+function drawsFromData(data) {
+  const results = {};
+  for (const d of data.draws) {
+    if (d.game !== 'numeros' || !DRAW_ORDER.includes(d.key)) continue;
+    const posted = d.status === 'posted' && Array.isArray(d.numbers) && d.numbers.length >= 3;
+    results[d.key] = posted
+      ? { numbers: d.numbers.slice(0, 3).map(String), available: true }
+      : { numbers: ['--', '--', '--'], available: false };
+  }
+  return results;
+}
+
 async function fetchAll() {
   return cachedFetch(_cache, PAGE_URL, CACHE_TTL, async () => {
     const html = await fetchPage(PAGE_URL);
     if (!html) return { draws: {}, date: getToday() };
     const $ = cheerio.load(html);
+    const data = parseDataBlock($);
+    if (data) {
+      return { draws: drawsFromData(data), date: /^\d{4}-\d{2}-\d{2}$/.test(data.date || '') ? data.date : getToday() };
+    }
     const results = {};
     const date = parseHeroDate($);
 
@@ -103,4 +132,4 @@ async function scrapeDraw(scraperConfig, drawConfig) {
   return { numbers, date, closed: false };
 }
 
-module.exports = { scrapeDraw };
+module.exports = { scrapeDraw, _internal: { parseDataBlock, drawsFromData } };
