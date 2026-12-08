@@ -131,6 +131,27 @@ function holdHalfStale(lotteryId, drawTime, result) {
   return shouldHoldStale(key, lottery.draws[idx], result);
 }
 
+// The pollers stop at midnight ET and the sweep takes today's results, so a
+// draw its source finished posting after midnight was never picked up: the slot
+// kept the day before until a restart. The sweep also takes such a draw when it
+// is dated yesterday and is newer than what the slot holds.
+function dayBefore(dateStr) {
+  const day = new Date(`${dateStr}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
+function isLateArrival(stored, result, today = getToday()) {
+  if (!stored || !stored.date || !result || !result.date) return false;
+  return result.date === dayBefore(today) && stored.date < result.date;
+}
+
+function storedDraw(lotteryId, drawTime) {
+  const lottery = findLottery(readData(), lotteryId);
+  const idx = lottery ? findDrawIndex(lottery, drawTime) : -1;
+  return idx === -1 ? null : lottery.draws[idx];
+}
+
 // ── Scrape result helpers ────────────────────────────────────
 
 function countUpdatedResults(results) {
@@ -240,7 +261,10 @@ async function selectSourceResult(scraperConfig, drawConfig, options = {}) {
   const sourceMap = options.sourceMap || SCRAPERS;
   const validateResult = options.validateResult || ((numbers, lotteryId) => validateNumbers(numbers, lotteryId));
   const dateOk = options.dateOk || (date => isToday(date));
+  // A late draw only stands in when no source has one that passes dateOk.
+  const lateOk = options.lateOk || (() => false);
   const logFn = options.logFn || log;
+  let late = null;
 
   for (const src of resolveSources(scraperConfig)) {
     const scraper = sourceMap[src];
@@ -257,8 +281,9 @@ async function selectSourceResult(scraperConfig, drawConfig, options = {}) {
       continue;
     }
 
-    if (!result) continue;
-    if (!result.date || !dateOk(result.date)) continue;
+    if (!result || !result.date) continue;
+    const isLate = !dateOk(result.date);
+    if (isLate && (late || !lateOk(result.date))) continue;
 
     if (!result.closed) {
       const validation = validateResult(result.numbers, scraperConfig.lotteryId, result);
@@ -268,11 +293,17 @@ async function selectSourceResult(scraperConfig, drawConfig, options = {}) {
       }
     }
 
+    if (isLate) {
+      late = { source: src, result };
+      continue;
+    }
+
     logFn(`Source ${src} provided ${scraperConfig.lotteryId} "${drawConfig.time}"`);
     return { source: src, result };
   }
 
-  return null;
+  if (late) logFn(`Source ${late.source} provided ${scraperConfig.lotteryId} "${drawConfig.time}" late (date: ${late.result.date})`);
+  return late;
 }
 
 async function runScrape(scraperConfig, drawConfig, options = {}) {
@@ -566,12 +597,16 @@ async function manualScrape(lotteryId, { acceptRecent = false } = {}) {
     // Use Sunday time for lookups/updates when applicable
     const effectiveTime = (isSunday && drawConfig.sundayTime) ? drawConfig.sundayTime : drawConfig.time;
 
-    const result = await runScrape(scraperConfig, drawConfig, { acceptRecent });
+    const stored = storedDraw(lotteryId, effectiveTime);
+    const result = await runScrape(scraperConfig, drawConfig, {
+      acceptRecent,
+      lateOk: date => isLateArrival(stored, { date })
+    });
 
     if (result && result.closed) {
       results.push({ time: effectiveTime, closed: true, updated: false });
     } else if (result && result.numbers && result.numbers.length > 0) {
-      const dateOk = !result.date || isToday(result.date) || (acceptRecent && isRecent(result.date));
+      const dateOk = !result.date || isToday(result.date) || (acceptRecent && isRecent(result.date)) || isLateArrival(stored, result);
 
       if (dateOk) {
         const validation = validateNumbers(result.numbers, lotteryId);
@@ -768,5 +803,5 @@ module.exports = {
   getStatus,
   manualScrape,
   scrapeAll,
-  _test: { resolveSources, isManualScraper, selectSourceResult, isClosedToday, looksHalfStale, shouldHoldStale }
+  _test: { resolveSources, isManualScraper, selectSourceResult, isClosedToday, looksHalfStale, shouldHoldStale, isLateArrival }
 };
