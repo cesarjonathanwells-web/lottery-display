@@ -75,9 +75,8 @@
     },
     {
       "lotteryId": "nacional",
-      "source": "conectate",
+      "source": "enloteriaPage",
       "sources": [
-        "conectate",
         "enloteriaPage"
       ],
       "draws": [
@@ -96,9 +95,8 @@
     },
     {
       "lotteryId": "laprimera",
-      "source": "conectate",
+      "source": "enloteriaPage",
       "sources": [
-        "conectate",
         "enloteriaPage"
       ],
       "draws": [
@@ -116,9 +114,8 @@
     },
     {
       "lotteryId": "lasuerte",
-      "source": "conectate",
+      "source": "enloteriaPage",
       "sources": [
-        "conectate",
         "enloteriaPage"
       ],
       "draws": [
@@ -136,9 +133,8 @@
     },
     {
       "lotteryId": "lotedom",
-      "source": "conectate",
+      "source": "enloteriaPage",
       "sources": [
-        "conectate",
         "enloteriaPage"
       ],
       "draws": [
@@ -156,9 +152,8 @@
     },
     {
       "lotteryId": "real",
-      "source": "conectate",
+      "source": "enloteriaPage",
       "sources": [
-        "conectate",
         "enloteriaPage"
       ],
       "draws": [
@@ -176,9 +171,8 @@
     },
     {
       "lotteryId": "loteka",
-      "source": "conectate",
+      "source": "enloteriaPage",
       "sources": [
-        "conectate",
         "enloteriaPage"
       ],
       "draws": [
@@ -196,9 +190,8 @@
     },
     {
       "lotteryId": "quinielapale",
-      "source": "conectate",
+      "source": "enloteriaPage",
       "sources": [
-        "conectate",
         "enloteriaPage"
       ],
       "draws": [
@@ -212,7 +205,7 @@
     },
     {
       "lotteryId": "kinglottery",
-      "source": "conectate",
+      "source": "manual",
       "format": "pick34",
       "draws": [
         {
@@ -232,7 +225,7 @@
       ],
       "pageUrl": "/loterias/king-lottery/",
       "sources": [
-        "conectate"
+        "manual"
       ]
     },
     {
