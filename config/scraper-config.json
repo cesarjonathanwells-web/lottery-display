@@ -205,7 +205,7 @@
     },
     {
       "lotteryId": "kinglottery",
-      "source": "manual",
+      "source": "conectate",
       "format": "pick34",
       "draws": [
         {
@@ -225,7 +225,7 @@
       ],
       "pageUrl": "/loterias/king-lottery/",
       "sources": [
-        "manual"
+        "conectate"
       ]
     },
     {
