@@ -205,13 +205,20 @@ async function scrapeDraw(scraperConfig, drawConfig) {
     const p4 = p4game && p4game.numbers.length > 0 ? p4game.numbers : null;
     if (!p3 && !p4) return null;
 
-    // Quiniela-derivation gate: when the same-date quiniela is published
-    // alongside both picks, reject the draw unless it derives from them.
-    if (drawConfig.quinielaName && p3 && p4) {
+    // Strict gate (2026-12-12, King back on conectate): publish only a whole draw whose
+    // quiniela, posted for the same date, derives from its pick3/pick4. The picks arrive
+    // a few seconds apart, and conectate has served junk picks before (08-25/08-26), so
+    // anything partial or inconsistent waits for the next poll instead of reaching the board.
+    if (drawConfig.quinielaName) {
       const qGame = findGame(drawConfig.quinielaName, allGames);
-      const pickDate = (p3game && p3game.date) || (p4game && p4game.date);
-      if (qGame && qGame.numbers.length > 0 && qGame.date === pickDate
-          && !quinielaDerivesFromPicks(qGame.numbers, p3, p4)) {
+      const pickDate = p3game && p3game.date;
+      const complete = p3 && p4 && p3.join('').length === 3 && p4.join('').length === 4
+        && p4game.date === pickDate && qGame && qGame.numbers.length === 3 && qGame.date === pickDate;
+      if (!complete) {
+        log(`${scraperConfig.lotteryId} "${drawConfig.time}" waiting: pick3 ${p3 ? p3.join('') : '-'} / pick4 ${p4 ? p4.join('') : '-'} / quiniela ${qGame ? qGame.numbers.join(' ') : '-'} not all posted for one date`);
+        return null;
+      }
+      if (!quinielaDerivesFromPicks(qGame.numbers, p3, p4)) {
         log(`${scraperConfig.lotteryId} "${drawConfig.time}" rejected: quiniela ${qGame.numbers.join(' ')} does not derive from pick3 ${p3.join('')} / pick4 ${p4.join('')}`);
         return null;
       }
